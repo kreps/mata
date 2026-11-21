@@ -154,10 +154,10 @@ h1.logo{
 
     <div class="card">
       <ul class="howto">
-        <li>Vea sõrme või hiirega üle ruutude. Nii tekib üks osa.</li>
-        <li>Jaga kõik ruudud nii, et osi on õige arv ja kõik on ühesuurused.</li>
-        <li>Osale koputades saad selle kustutada.</li>
-        <li>Kui jaotus on õige, vasta küsimusele: mitu ruutu on ühes osas?</li>
+        <li>Vea sõrme või hiirega üle ruutude ja märgi ära üks osa.</li>
+        <li>Kui osa on õige suurusega, jagatakse ülejäänud maa ise sama suurteks osadeks.</li>
+        <li>Kui osa on vale suurusega, proovi uuesti.</li>
+        <li>Siis vasta küsimusele: mitu ruutu on ühes osas?</li>
         <li>Mängus on 8 ringi. Iga ringiga läheb natuke raskemaks.</li>
       </ul>
     </div>
@@ -186,9 +186,6 @@ h1.logo{
         <div class="answers" id="answers"></div>
       </div>
       <div class="msg" id="msg"></div>
-      <div class="tools" id="drawTools">
-        <button class="link-btn" id="clearBtn">Tühjenda kõik</button>
-      </div>
       <button class="btn play hidden" id="nextBtn">Järgmine ring ▶</button>
     </div>
 
@@ -333,15 +330,12 @@ h1.logo{
         d.innerHTML = `<span class="n" style="animation-delay:${(r * p.w + c) * 25}ms">${r * p.w + c + 1}</span>`;
       } else d.textContent = '';
     });
-    const sizes = S.parts.map(p => p.h * p.w);
-    const common = mostCommon(sizes);
     S.parts.forEach(p => {
       const f = frameEl(p);
-      if (S.showCounts && S.phase === 'draw') {
-        const n = p.h * p.w;
+      if (S.phase === 'wrong') {
         const b = document.createElement('span');
-        b.className = 'badge' + (S.parts.length === S.rd.k && n !== common ? ' wrong' : '');
-        b.textContent = n;
+        b.className = 'badge wrong';
+        b.textContent = p.h * p.w;
         f.appendChild(b);
       }
       boardEl.appendChild(f);
@@ -356,11 +350,6 @@ h1.logo{
     }
     const filled = S.owner.filter(x => x != null).length;
     $('progress').textContent = `Jagatud ${filled} / ${S.rd.N} ruutu · osi ${S.parts.length}`;
-  }
-  function mostCommon(arr) {
-    const m = new Map(); let best = null, bn = 0;
-    arr.forEach(v => { const n = (m.get(v) || 0) + 1; m.set(v, n); if (n > bn) { bn = n; best = v; } });
-    return best;
   }
   function rectOf(a, b) {
     const C = S.rd.C;
@@ -386,19 +375,16 @@ h1.logo{
     c = Math.max(0, Math.min(C - 1, c)); r = Math.max(0, Math.min(R - 1, r));
     return r * C + c;
   }
-  let tap = null;
   boardEl.addEventListener('pointerdown', e => {
-    if (S.phase !== 'draw' || S.drag || tap) return;
+    if (S.phase !== 'draw' || S.drag) return;
     const i = cellAt(e, true); if (i < 0) return;
     e.preventDefault();
-    if (S.owner[i] != null) tap = { id: S.owner[i], i };
-    else { S.drag = { a: i, b: i }; render(); }
+    S.drag = { a: i, b: i }; render();
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);
   });
   function onMove(e) {
-    if (tap) { if (cellAt(e, true) !== tap.i) tap = null; return; }
     if (!S.drag) return;
     const i = cellAt(e, false);
     if (i !== S.drag.b) { S.drag.b = i; render(); }
@@ -410,14 +396,12 @@ h1.logo{
   }
   function onUp() {
     unlisten();
-    if (tap) { const id = tap.id; tap = null; removePart(id); return; }
     if (!S.drag) return;
     const p = rectOf(S.drag.a, S.drag.b);
     S.drag = null;
-    if (!free(p)) { render(); shake(); SFX.bad(); setMsg('Osad ei tohi kattuda.', true); return; }
-    addPart(p);
+    tryPart(p);
   }
-  function onCancel() { unlisten(); tap = null; S.drag = null; render(); }
+  function onCancel() { unlisten(); S.drag = null; render(); }
 
   function addPart(p) {
     const C = S.rd.C;
@@ -426,48 +410,79 @@ h1.logo{
     S.parts.push(p);
     for (let r = p.r; r < p.r + p.h; r++) for (let c = p.c; c < p.c + p.w; c++) S.owner[r * C + c] = p.id;
     SFX.place();
-    setMsg('');
     render();
-    if (S.owner.every(x => x != null)) check();
   }
-  function removePart(id) {
-    S.parts = S.parts.filter(p => p.id !== id);
-    S.owner = S.owner.map(x => x === id ? null : x);
-    SFX.remove();
-    render();
+
+  // Jagab ülejäänud vabad ruudud q-ruuduliseks ristkülikuteks. Eelistab joonistatud osa kuju.
+  function tileRest(q, pref) {
+    const { R, C } = S.rd, own = S.owner.map(x => x != null);
+    const shapes = [];
+    for (let h = 1; h <= q; h++) if (q % h === 0 && h <= R && q / h <= C) shapes.push({ h, w: q / h });
+    shapes.sort((a, b) => (b.h === pref.h) - (a.h === pref.h) || (b.h === pref.w) - (a.h === pref.w));
+    const out = [];
+    const fits = (r, c, s) => {
+      if (r + s.h > R || c + s.w > C) return false;
+      for (let y = r; y < r + s.h; y++) for (let x = c; x < c + s.w; x++) if (own[y * C + x]) return false;
+      return true;
+    };
+    const mark = (r, c, s, v) => { for (let y = r; y < r + s.h; y++) for (let x = c; x < c + s.w; x++) own[y * C + x] = v; };
+    function go() {
+      const i = own.indexOf(false);
+      if (i < 0) return true;
+      const r = Math.floor(i / C), c = i % C;
+      for (const s of shapes) {
+        if (!fits(r, c, s)) continue;
+        mark(r, c, s, true); out.push({ r, c, h: s.h, w: s.w });
+        if (go()) return true;
+        mark(r, c, s, false); out.pop();
+      }
+      return false;
+    }
+    return go() ? out : null;
+  }
+
+  function tryPart(p) {
+    const { k, q } = S.rd, n = p.h * p.w;
+    S.attempts++;
+    addPart(p);
+    const rest = n === q ? tileRest(q, p) : null;
+    if (!rest) {
+      S.phase = 'wrong';
+      SFX.bad(); shake();
+      // Sage segadus: laps teeb k ruudu suuruse osa, mitte k osa.
+      setMsg(n === q
+        ? 'Osa suurus sobib, aga ülejäänud maad ei saa nii võrdselt jagada. Proovi mujale!'
+        : n === k
+          ? `Selles osas on ${k} ruutu. Vaja on aga ${k} osa, mitte ${k} ruutu osas. Proovi uuesti!`
+          : `Selles osas on ${n} ruutu. Nii ei tule ${k} võrdset osa. Proovi uuesti!`, true);
+      render();
+      setTimeout(() => {
+        if (S.phase !== 'wrong') return;
+        S.parts = []; S.owner.fill(null); S.phase = 'draw'; render();
+      }, 1400);
+      return;
+    }
+    S.phase = 'fill';
+    setMsg('');
+    rest.forEach((r, i) => setTimeout(() => {
+      if (S.phase !== 'fill') return;
+      addPart(r);
+      if (i === rest.length - 1) success();
+    }, 110 * (i + 1)));
   }
   function shake() { boardEl.classList.remove('shake'); void boardEl.offsetWidth; boardEl.classList.add('shake'); }
   function setMsg(t, bad) { const m = $('msg'); m.textContent = t || ''; m.classList.toggle('badmsg', !!bad); }
 
   /* ---------- kontroll ---------- */
-  function check() {
-    const { k } = S.rd;
-    const sizes = S.parts.map(p => p.h * p.w);
-    const okCount = S.parts.length === k;
-    const okEq = sizes.every(s => s === sizes[0]);
-    S.attempts++;
-    if (okCount && okEq) {
-      if (S.attempts === 1) S.firstTry++;
-      S.splitOk++;
-      S.showCounts = false;
-      SFX.win();
-      boardEl.classList.remove('win'); void boardEl.offsetWidth; boardEl.classList.add('win');
-      setMsg(PRAISE[rand(PRAISE.length)] + ' Jaotus on õige!');
-      updateHud();
-      setTimeout(ask, 700);
-      return;
-    }
-    S.showCounts = true;
-    SFX.bad(); shake();
-    const n = S.parts.length;
-    let t;
-    if (!okCount && !okEq) t = `Vaja on ${k} võrdset osa. Sul on ${n} osa ja need pole ühesuurused.`;
-    // Sage segadus: laps teeb k ruudu suurused osad, mitte k osa.
-    else if (!okCount && sizes[0] === k) t = `Sul on ${n} osa ja igas on ${k} ruutu. Vaja on aga ${k} osa, mitte ${k} ruutu osas.`;
-    else if (!okCount) t = `Osad on ühesuurused, aga neid on ${n}. Vaja on ${k} osa.`;
-    else t = `Osi on ${k}, aga need pole ühesuurused.`;
-    setMsg(t + ' Koputa osale, et see kustutada.', true);
-    render();
+  function success() {
+    if (S.attempts === 1) S.firstTry++;
+    S.splitOk++;
+    S.phase = 'won';
+    SFX.win();
+    boardEl.classList.remove('win'); void boardEl.offsetWidth; boardEl.classList.add('win');
+    setMsg(PRAISE[rand(PRAISE.length)] + ' Jaotus on õige!');
+    updateHud();
+    setTimeout(ask, 700);
   }
 
   /* ---------- küsimus ---------- */
@@ -481,7 +496,6 @@ h1.logo{
   function ask() {
     S.phase = 'ask';
     const { N, k, q } = S.rd;
-    $('drawTools').classList.add('hidden');
     $('qBox').classList.remove('hidden');
     $('qText').className = 'q';
     $('qText').innerHTML = `${N} : ${k} <span class="eq">= ?</span>`;
@@ -534,11 +548,10 @@ h1.logo{
   function startRound() {
     S.rd = makeRound(S.round);
     Object.assign(S, { parts: [], owner: Array(S.rd.N).fill(null), nextId: rand(COLORS.length), drag: null,
-      attempts: 0, showCounts: false, phase: 'draw', locked: false });
+      attempts: 0, phase: 'draw', locked: false });
     $('task').innerHTML = `Jaga <b>${S.rd.N}</b> ruutu <b>${S.rd.k}</b> võrdseks osaks`;
     $('qBox').classList.add('hidden');
     $('nextBtn').classList.add('hidden');
-    $('drawTools').classList.remove('hidden');
     boardEl.classList.remove('win');
     setMsg('');
     updateHud();
@@ -559,7 +572,7 @@ h1.logo{
     else startRound();
   }
   function endGame(full) {
-    if (S.drag || tap) onCancel();
+    if (S.drag) onCancel();
     S.phase = 'over';
     const best = store.get('jm-best', null);
     const rec = full && (best === null || S.firstTry > best);
@@ -596,10 +609,6 @@ h1.logo{
   $('playBtn').onclick = () => { tone(1, .01); startGame(); };
   $('againBtn').onclick = startGame;
   $('nextBtn').onclick = nextRound;
-  $('clearBtn').onclick = () => {
-    if (S.phase !== 'draw' || !S.parts.length) return;
-    S.parts = []; S.owner.fill(null); S.showCounts = false; setMsg(''); SFX.remove(); render();
-  };
   $('quitBtn').onclick = () => endGame(false);
   $('soundBtn').onclick = () => { S.sound = !S.sound; store.set('jm-sound', S.sound); updateHud(); };
 })();
