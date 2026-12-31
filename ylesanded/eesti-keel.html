@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Eesti keele mängud</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="eesti-keel.css">
+</head>
+<body>
+<main class="wrap">
+  <section class="screen" id="start">
+    <a class="back" href="../index.html">← Kõik ülesanded</a>
+    <div class="logo-mark" id="mark" aria-hidden="true"></div>
+    <h1 class="logo" id="title"></h1>
+    <p class="sub" id="intro"></p>
+    <div class="card">
+      <h2>Kuidas mängida?</h2>
+      <p id="rule"></p>
+      <p>8 ülesannet. Võid rahulikult mõelda ja uuesti proovida.</p>
+    </div>
+    <fieldset class="card">
+      <legend>Raskusaste</legend>
+      <div class="levels">
+        <label><input type="radio" name="level" value="0" checked><span>Lihtne</span></label>
+        <label><input type="radio" name="level" value="1"><span>Keskmine</span></label>
+        <label><input type="radio" name="level" value="2"><span>Keerukam</span></label>
+      </div>
+    </fieldset>
+    <button class="btn play" id="play">Mängi! ▶</button>
+  </section>
+  <section class="screen hidden" id="game">
+    <header class="hud">
+      <a class="icon-btn" href="../index.html" aria-label="Kõik ülesanded">←</a>
+      <div class="stat"><span class="lbl">Ülesanne</span><strong id="round">1/8</strong></div>
+      <div class="stat"><span class="lbl">Tehtud</span><strong id="done">0/8</strong></div>
+    </header>
+    <h2 class="task" id="task"></h2>
+    <p class="sub hidden" id="repeat">See sõna on kordamiseks.</p>
+    <div class="word-card">
+      <p class="clue hidden" id="clue"></p>
+      <div class="letters" id="letters" role="group" aria-label="Sõna tähed"></div>
+    </div>
+    <div class="options hidden" id="options" role="group" aria-label="Vastusevariandid"></div>
+    <button class="btn hidden" id="none" aria-pressed="false">Ühendit ei ole</button>
+    <button class="btn play" id="check" disabled>Kontrolli ✓</button>
+    <p id="msg" class="msg" role="status" aria-live="polite"></p>
+    <button class="link-btn hidden" id="hint">Näita vihjet</button>
+    <button class="btn play hidden" id="next">Järgmine ▶</button>
+    <button class="link-btn quit" id="quit">Lõpeta mäng</button>
+  </section>
+  <section class="screen hidden" id="end">
+    <h1 class="logo end-title" id="endTitle">Tubli!</h1>
+    <div class="big-score" id="score"></div>
+    <p class="sub">ülesannet tehtud</p>
+    <div class="card">
+      <p id="result"></p>
+      <p id="review"></p>
+    </div>
+    <button class="btn play" id="again">Mängi uuesti ↻</button>
+    <button class="btn" id="levels">Vali raskusaste</button>
+    <a class="back center" href="../index.html">← Kõik ülesanded</a>
+  </section>
+</main>
+<script src="../seaded.js"></script>
+<script src="eesti-keel.js"></script>
+</body>
+</html>

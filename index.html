@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Matemaatika mängud · 4. klass</title>
+<title>Õppemängud · 4. klass</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
@@ -43,6 +43,7 @@ a.card:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
 .card.soon p{color:var(--muted)}
 .card.soon .icon{filter:grayscale(.6);opacity:.7}
 .card.soon .tag{background:rgba(255,255,255,.15);color:#fff}
+.subject{font-size:26px;margin:26px 0 12px;color:var(--gold);text-shadow:0 2px 0 var(--ink)}
 footer{text-align:center;color:var(--muted);margin-top:32px;font-size:14px}
 </style>
 </head>
@@ -53,9 +54,10 @@ footer{text-align:center;color:var(--muted);margin-top:32px;font-size:14px}
     <div class="blk" style="--c:#ffd23f"></div><div class="blk" style="--c:#3ddc84"></div>
     <div class="blk" style="--c:#2ec4ff"></div><div class="blk" style="--c:#8b5cff"></div>
   </div>
-  <h1>Matemaatika mängud</h1>
+  <h1>Õppemängud</h1>
   <p class="sub">Harjutused 4. klassile · vali mäng ja hakka pihta!</p>
 
+  <h2 class="subject">Matemaatika</h2>
   <ul class="list">
     <li>
       <a class="card" href="ylesanded/korrutusplokid.html">
@@ -104,6 +106,42 @@ footer{text-align:center;color:var(--muted);margin-top:32px;font-size:14px}
         <h2>Kellameister</h2>
         <p>Loe ja sea kella, arvuta, kui kaua miski kestab.</p>
         <span class="tag">Aeg ja ajaühikud</span>
+      </a>
+    </li>
+  </ul>
+
+  <h2 class="subject">Eesti keel</h2>
+  <ul class="list">
+    <li>
+      <a class="card" href="ylesanded/eesti-keel.html?mang=kaashaalikud">
+        <div class="icon" style="--c:#ff5a6e">K</div>
+        <h2>Kaashäälikukütt</h2>
+        <p>Leia sõnas kõik kaashäälikud.</p>
+        <span class="tag">Kaashäälikud</span>
+      </a>
+    </li>
+    <li>
+      <a class="card" href="ylesanded/eesti-keel.html?mang=uhendid">
+        <div class="icon" style="--c:#8b5cff">ST</div>
+        <h2>Ühendikütt</h2>
+        <p>Leia kõrvuti olevate erinevate kaashäälikute ühendid.</p>
+        <span class="tag">Kaashäälikuühendid</span>
+      </a>
+    </li>
+    <li>
+      <a class="card" href="ylesanded/eesti-keel.html?mang=esimene">
+        <div class="icon" style="--c:#3ddc84">1.</div>
+        <h2>Esimene kaashäälik</h2>
+        <p>Leia sõna esimene kaashäälik.</p>
+        <span class="tag">Häälikud</span>
+      </a>
+    </li>
+    <li>
+      <a class="card" href="ylesanded/eesti-keel.html?mang=puuduvad">
+        <div class="icon" style="--c:#ffb020">A_</div>
+        <h2>Sõnaparandaja</h2>
+        <p>Vali vihje abil sõnast puuduvad tähed.</p>
+        <span class="tag">Õigekiri</span>
       </a>
     </li>
   </ul>
